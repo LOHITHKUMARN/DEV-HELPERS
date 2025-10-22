@@ -1,7 +1,3 @@
-Here's a `README.md` content tailored specifically to the **animations and 3D background** aspects of your site. You can use this for the GitHub repo that focuses on just those components:
-
----
-
 # 🌌 DEV/HELPERS — Animations & 3D Background
 
 This project showcases smooth UI/UX animations and an interactive 3D background using **Three.js**. It's part of the landing page for `DEV/HELPERS`, a fictional development team site. The code demonstrates:
