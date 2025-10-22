@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DEV/HELPERS - Contact Us</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    /* General Body Styles */
+    body {
+      margin: 0;
+      font-family: 'Orbitron', sans-serif;
+      background-color: #1a1a2e; /* Deep navy background */
+      color: #fff;
+      overflow-x: hidden;
+    }
+
+    /* Page Transition Shutter Overlay */
+    #shutter-transition-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 9999;
+      display: flex;
+      pointer-events: auto; /* Block interaction during initial load */
+    }
+
+    .shutter-pane {
+      flex-grow: 1;
+      background-color: #1a1a2e;
+      transform: scaleY(1); /* Start closed */
+      transition: transform 0.6s cubic-bezier(0.86, 0, 0.07, 1);
+    }
+
+    #shutter-transition-overlay.is-opening .shutter-pane {
+      transform-origin: bottom;
+      transform: scaleY(0);
+    }
+
+    #shutter-transition-overlay.is-closing .shutter-pane {
+      transform-origin: top;
+      transform: scaleY(1);
+    }
+
+    /* Canvas Styles */
+    #bgCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+    }
+
+    /* Header Styles */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 50px;
+      position: fixed;
+      width: calc(100% - 100px);
+      top: 0;
+      left: 0;
+      z-index: 10;
+      background-color: rgba(0, 0, 0, 0.5);
+      transform: translateY(-100%);
+      animation: slideDown 0.8s ease-out 1s forwards;
+    }
+
+    .logo {
+      font-size: 1.7em;
+      color: #c77dff;
+      position: relative;
+      text-decoration: none;
+    }
+
+    .logo::after {
+      content: '';
+      position: absolute;
+      width: 100%;
+      height: 2px;
+      background: #c77dff;
+      left: 0;
+      bottom: -5px;
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.4s ease;
+    }
+    
+    .logo:hover::after {
+      transform: scaleX(1);
+    }
+
+    nav a {
+      color: #c77dff;
+      text-decoration: none;
+      margin-left: 25px;
+      font-size: 1em;
+      transition: color 0.3s ease;
+      opacity: 0;
+      animation: fadeIn 0.5s ease forwards;
+    }
+
+    nav a:nth-child(1) { animation-delay: 1.6s; }
+    nav a:nth-child(2) { animation-delay: 1.8s; }
+    nav a:nth-child(3) { animation-delay: 2.0s; }
+    nav a:nth-child(4) { animation-delay: 2.2s; }
+
+    nav a:hover {
+      color: #7f5af0;
+    }
+
+    /* Contact Section Styles */
+    .contact-section {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        padding: 120px 50px 50px;
+        position: relative;
+        z-index: 5;
+        gap: 50px;
+        flex-wrap: wrap;
+    }
+    
+    .contact-info, .contact-form-container {
+        flex: 1;
+        min-width: 320px;
+        max-width: 550px;
+    }
+
+    .contact-info {
+        text-align: left;
+        opacity: 0;
+        transform: translateX(-50px);
+        transition: opacity 1s ease 1.5s, transform 1s cubic-bezier(0.165, 0.84, 0.44, 1) 1.5s;
+    }
+
+    .contact-section.is-visible .contact-info {
+        opacity: 1;
+        transform: translateX(0);
+    }
+
+    .contact-info h1 {
+      font-size: 3.5em;
+      color: #c77dff;
+      text-shadow: 0 0 20px #c77dff;
+      margin-bottom: 20px;
+      line-height: 1.2;
+      animation: pulseGlow 3s infinite 3s;
+    }
+
+    .contact-info p.intro-text {
+      font-size: 1.2em;
+      color: #ccc;
+      margin-bottom: 40px;
+      line-height: 1.6;
+    }
+    
+    .info-item {
+        display: flex;
+        align-items: center;
+        margin-bottom: 25px;
+        color: #ddd;
+    }
+
+    .info-item svg {
+        width: 24px;
+        height: 24px;
+        fill: #7f5af0;
+        margin-right: 20px;
+        transition: transform 0.3s ease;
+    }
+    .info-item:hover svg {
+        transform: scale(1.2) rotate(-10deg);
+    }
+    
+    .info-item a {
+        color: #ddd;
+        text-decoration: none;
+        transition: color 0.3s ease;
+    }
+    .info-item a:hover {
+        color: #c77dff;
+    }
+
+    .social-links {
+        margin-top: 40px;
+    }
+    
+    .social-links a {
+        display: inline-block;
+        margin-right: 20px;
+    }
+
+    .social-links svg {
+        width: 30px;
+        height: 30px;
+        fill: #9a9aae;
+        transition: fill 0.3s ease, transform 0.3s ease;
+    }
+
+    .social-links a:hover svg {
+        fill: #ffffff;
+        transform: scale(1.1) translateY(-3px);
+    }
+
+
+    /* Contact Form Styles */
+     .contact-form-container {
+        background-color: rgba(26, 26, 46, 0.4);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 15px;
+        padding: 40px;
+        opacity: 0;
+        transform: translateX(50px);
+        transition: opacity 1s ease 1.7s, transform 1s cubic-bezier(0.165, 0.84, 0.44, 1) 1.7s;
+        perspective: 800px;
+    }
+
+    .contact-section.is-visible .contact-form-container {
+        opacity: 1;
+        transform: translateX(0);
+    }
+
+    .contact-form .form-group {
+        margin-bottom: 25px;
+        position: relative;
+    }
+
+    .contact-form input,
+    .contact-form textarea {
+        width: 100%;
+        padding: 15px;
+        background-color: rgba(0, 0, 0, 0.3);
+        border: 1px solid #4a4a6a;
+        border-radius: 8px;
+        color: #fff;
+        font-family: 'Orbitron', sans-serif;
+        font-size: 1em;
+        transition: border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
+        box-sizing: border-box;
+    }
+
+    .contact-form input:focus,
+    .contact-form textarea:focus {
+        outline: none;
+        border-color: #c77dff;
+        box-shadow: 0 0 15px rgba(199, 125, 255, 0.5);
+        transform: scale(1.02) translateZ(10px);
+    }
+    
+    .contact-form textarea {
+        resize: vertical;
+        min-height: 120px;
+    }
+
+    .submit-btn {
+        display: inline-block;
+        width: 100%;
+        background: linear-gradient(45deg, #7f5af0, #c77dff);
+        color: #fff;
+        padding: 18px 40px;
+        border: none;
+        border-radius: 50px;
+        text-decoration: none;
+        font-size: 1.1em;
+        font-family: 'Orbitron', sans-serif;
+        font-weight: 700;
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .submit-btn:hover {
+        transform: scale(1.03) translateZ(15px);
+        box-shadow: 0 0 30px #c77dff, 0 0 15px #7f5af0;
+    }
+    
+    /* Inner Staggered Animations */
+    .animated-item {
+        opacity: 0;
+        transform: translateY(25px);
+        transition: opacity 0.7s ease-out, transform 0.7s ease-out;
+    }
+
+    .contact-section.is-visible .animated-item {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    
+    /* --- Animation Delays --- */
+    /* Left Column */
+    .contact-section.is-visible .contact-info .animated-item:nth-child(1) { transition-delay: 2.5s; }
+    .contact-section.is-visible .contact-info .animated-item:nth-child(2) { transition-delay: 2.6s; }
+    .contact-section.is-visible .contact-info .animated-item:nth-child(3) { transition-delay: 2.7s; }
+    .contact-section.is-visible .contact-info .animated-item:nth-child(4) { transition-delay: 2.8s; }
+    .contact-section.is-visible .contact-info .animated-item:nth-child(5) { transition-delay: 2.9s; }
+    .contact-section.is-visible .contact-info .animated-item:nth-child(6) { transition-delay: 3.0s; }
+
+    /* Right Column (Form) */
+    .contact-section.is-visible .contact-form .animated-item:nth-child(1) { transition-delay: 2.7s; }
+    .contact-section.is-visible .contact-form .animated-item:nth-child(2) { transition-delay: 2.8s; }
+    .contact-section.is-visible .contact-form .animated-item:nth-child(3) { transition-delay: 2.9s; }
+    .contact-section.is-visible .contact-form .animated-item:nth-child(4) { transition-delay: 3.0s; }
+    .contact-section.is-visible .contact-form .animated-item:nth-child(5) { transition-delay: 3.1s; }
+
+
+    /* Keyframe Animations */
+    @keyframes slideDown { to { transform: translateY(0); } }
+    @keyframes fadeIn { to { opacity: 1; } }
+    @keyframes pulseGlow {
+        0%, 100% { text-shadow: 0 0 20px #c77dff; }
+        50% { text-shadow: 0 0 35px #c77dff, 0 0 10px #ffffff; }
+    }
+
+  </style>
+</head>
+<body>
+
+  <div id="shutter-transition-overlay"></div>
+  
+  <canvas id="bgCanvas"></canvas>
+  
+  <header>
+    <a href="index.html" class="logo">DEV/HELPERS</a>
+    <nav>
+      <a href="index.html">About</a>
+      <a href="services.html">Services</a>
+      <a href="client.html">Our Clients</a>
+      <a href="contact.html">Contact Us</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="contact-section">
+        <div class="contact-info">
+            <h1 class="animated-item">Get In Touch</h1>
+            <p class="intro-text animated-item">
+                Have a project in mind or just want to say hello? We'd love to hear from you.
+                Fill out the form, and we'll get back to you as soon as possible.
+            </p>
+            <div class="info-item animated-item">
+                <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                <a href="mailto:contact@devhelpers.io">contact@devhelpers.io</a>
+            </div>
+            <div class="info-item animated-item">
+                 <svg viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
+                <span>+91 123 456 7890</span>
+            </div>
+             <div class="info-item animated-item">
+                <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+                <span>Mysuru, Karnataka, India</span>
+            </div>
+             <div class="social-links animated-item">
+                <a href="#" aria-label="Github">
+                   <svg viewBox="0 0 24 24"><path d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.89 1.52 2.34 1.08 2.91.83.09-.65.35-1.08.63-1.33-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02.79-.22 1.65-.33 2.5-.33s1.71.11 2.5.33c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 22 12C22 6.48 17.52 2 12 2z"/></svg>
+                </a>
+                 <a href="#" aria-label="LinkedIn">
+                    <svg viewBox="0 0 24 24"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14zm-12 5v10h4V13c0-1.11.05-2.54 1.5-2.54 1.45 0 1.5 1.3 1.5 2.54V18h4V11c0-3.3-1.6-4-3-4-2 0-3 2-3 2V8H7zM5 6v1h4V6H5zm2 1h2v1H7V7z"/></svg>
+                </a>
+                 <a href="#" aria-label="Twitter">
+                   <svg viewBox="0 0 24 24"><path d="M22.46 6c-.77.35-1.6.58-2.46.67.88-.53 1.56-1.37 1.88-2.38-.83.49-1.74.85-2.7 1.03A4.27 4.27 0 0 0 16.5 4c-2.38 0-4.3 1.92-4.3 4.3 0 .34.04.67.11.98C8.28 9.09 5.11 7.38 3 4.79c-.37.63-.58 1.37-.58 2.15 0 1.49.76 2.8 1.92 3.57-.7-.02-1.36-.21-1.94-.53v.05c0 2.08 1.48 3.82 3.44 4.21a4.22 4.22 0 0 1-1.93.07 4.3 4.3 0 0 0 4 2.98 8.6 8.6 0 0 1-5.33 1.84c-.35 0-.69-.02-1.03-.06A12.18 12.18 0 0 0 8.5 20c7.8 0 12.07-6.47 12.07-12.07v-.54c.82-.6 1.54-1.36 2.11-2.2z"/></svg>
+                </a>
+            </div>
+        </div>
+
+        <div class="contact-form-container">
+            <form class="contact-form">
+                <div class="form-group animated-item">
+                    <input type="text" id="name" name="name" placeholder="Your Name" required>
+                </div>
+                <div class="form-group animated-item">
+                    <input type="email" id="email" name="email" placeholder="Your Email" required>
+                </div>
+                 <div class="form-group animated-item">
+                    <input type="text" id="subject" name="subject" placeholder="Subject" required>
+                </div>
+                <div class="form-group animated-item">
+                    <textarea id="message" name="message" placeholder="Your Message" required></textarea>
+                </div>
+                <button type="submit" class="submit-btn animated-item">Send Message</button>
+            </form>
+        </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"></script>
+  <script>
+    // --- Scene, Camera, and Renderer Setup ---
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('bgCanvas'), alpha: true, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+
+    // --- Mouse tracking ---
+    let mouseX = 0, mouseY = 0;
+    document.addEventListener('mousemove', (event) => {
+        mouseX = (event.clientX - window.innerWidth / 2) / (window.innerWidth / 2);
+        mouseY = (event.clientY - window.innerHeight / 2) / (window.innerHeight / 2);
+    });
+
+    // --- Particles ---
+    const particlesGeometry = new THREE.BufferGeometry();
+    const particlesCount = 5000;
+    const posArray = new Float32Array(particlesCount * 3);
+    for(let i = 0; i < particlesCount * 3; i++) {
+        posArray[i] = (Math.random() - 0.5) * 20;
+    }
+    particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+    const particlesMaterial = new THREE.PointsMaterial({ size: 0.015, color: 0xffffff, transparent: true, opacity: 0.7 });
+    const particles = new THREE.Points(particlesGeometry, particlesMaterial);
+    scene.add(particles);
+
+    // --- 3D Objects ---
+    const objectGroup = new THREE.Group();
+    scene.add(objectGroup);
+    const sphereGeometry = new THREE.SphereGeometry(0.6, 32, 32);
+    const sphereMaterial = new THREE.MeshStandardMaterial({ color: 0xc77dff, emissive: 0xc77dff, emissiveIntensity: 1.5, metalness: 0.6, roughness: 0.2 });
+    const sphere = new THREE.Mesh(sphereGeometry, sphereMaterial);
+    objectGroup.add(sphere);
+
+    const rings = [];
+    [{ radius: 1.2, tube: 0.15, x: 0.5, y: 0.3 }, { radius: 1.6, tube: 0.2, x: 0.8, y: 0.6 }, { radius: 2.0, tube: 0.25, x: 1.0, y: 0.9 }].forEach(config => {
+      const torusGeometry = new THREE.TorusGeometry(config.radius, config.tube, 16, 100);
+      const torusMaterial = new THREE.MeshStandardMaterial({ color: 0x7f5af0, metalness: 0.9, roughness: 0.15 });
+      const torus = new THREE.Mesh(torusGeometry, torusMaterial);
+      torus.rotation.set(config.x, config.y, 0);
+      objectGroup.add(torus);
+      rings.push(torus);
+    });
+    objectGroup.position.y = -0.2;
+
+    // --- Lighting ---
+    scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+    const pointLight = new THREE.PointLight(0xffffff, 1.5);
+    pointLight.position.set(5, 5, 5);
+    scene.add(pointLight);
+    camera.position.z = 4.5;
+    
+    // --- Scroll interaction ---
+    let lastScrollY = window.scrollY;
+    window.addEventListener('scroll', () => {
+        objectGroup.rotation.z += (window.scrollY - lastScrollY) * 0.0002;
+        lastScrollY = window.scrollY;
+    });
+
+    // --- Animation Loop ---
+    function animate() {
+      requestAnimationFrame(animate);
+      particles.rotation.y += 0.0002;
+      
+      const targetRotationY = mouseX * 0.3;
+      const targetRotationX = mouseY * 0.3;
+      objectGroup.rotation.y += (targetRotationY - objectGroup.rotation.y) * 0.05;
+      objectGroup.rotation.x += (targetRotationX - objectGroup.rotation.x) * 0.05;
+      sphere.rotation.y += 0.01;
+      rings.forEach((ring, i) => {
+        ring.rotation.x += 0.005 + i * 0.002;
+        ring.rotation.y += 0.005 + i * 0.002;
+      });
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // --- Window Resize ---
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+    
+    // --- Page Load & Animation Logic ---
+    document.addEventListener('DOMContentLoaded', () => {
+        // Shutter Transition
+        const overlay = document.getElementById('shutter-transition-overlay');
+        const numPanes = 6;
+        const paneDuration = 600;
+        const paneStagger = 80;
+        for (let i = 0; i < numPanes; i++) {
+            const pane = document.createElement('div');
+            pane.classList.add('shutter-pane');
+            overlay.appendChild(pane);
+        }
+        const panes = Array.from(document.getElementsByClassName('shutter-pane'));
+
+        // Play transition in
+        overlay.classList.add('is-opening');
+        panes.forEach((pane, i) => pane.style.transitionDelay = `${i * paneStagger}ms`);
+        setTimeout(() => overlay.style.pointerEvents = 'none', paneDuration + (numPanes * paneStagger));
+
+        // Page Exit Animation
+        document.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', e => {
+                const url = link.getAttribute('href');
+                if (url && url !== '#' && !url.startsWith('#')) {
+                    e.preventDefault();
+                    overlay.style.pointerEvents = 'auto';
+                    overlay.classList.remove('is-opening');
+                    overlay.classList.add('is-closing');
+                    panes.forEach((pane, i) => pane.style.transitionDelay = `${i * paneStagger}ms`);
+                    setTimeout(() => window.location.href = new URL(url, window.location.href).href, paneDuration + (numPanes * paneStagger));
+                }
+            });
+        });
+        
+        // --- Animate section on load ---
+        const contactSection = document.querySelector('.contact-section');
+        setTimeout(() => {
+            contactSection.classList.add('is-visible');
+        }, 100);
+        
+
+        // Add form submission logic
+        const form = document.querySelector('.contact-form');
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const formData = new FormData(form);
+            console.log('Form Submitted!');
+            for (let [key, value] of formData.entries()) {
+                console.log(key, value);
+            }
+            alert('Thank you for your message!');
+            form.reset();
+        });
+
+    });
+  </script>
+</body>
+</html>
+

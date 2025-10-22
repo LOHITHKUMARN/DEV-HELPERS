@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DEV/HELPERS - Our Clients</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    /* General Body Styles */
+    body {
+      margin: 0;
+      font-family: 'Orbitron', sans-serif;
+      background-color: #1a1a2e; /* Deep navy background */
+      color: #fff;
+      overflow-x: hidden;
+    }
+
+    /* Page Transition Shutter Overlay */
+    #shutter-transition-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 9999;
+      display: flex;
+      pointer-events: auto; /* Block interaction during initial load */
+    }
+
+    .shutter-pane {
+      flex-grow: 1;
+      background-color: #1a1a2e;
+      transform: scaleY(1); /* Start closed */
+      transition: transform 0.6s cubic-bezier(0.86, 0, 0.07, 1);
+    }
+
+    #shutter-transition-overlay.is-opening .shutter-pane {
+      transform-origin: bottom;
+      transform: scaleY(0);
+    }
+
+    #shutter-transition-overlay.is-closing .shutter-pane {
+      transform-origin: top;
+      transform: scaleY(1);
+    }
+
+    /* Canvas Styles */
+    #bgCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+    }
+
+    /* Header Styles */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 50px;
+      position: fixed;
+      width: calc(100% - 100px);
+      top: 0;
+      left: 0;
+      z-index: 10;
+      background-color: rgba(0, 0, 0, 0.5);
+      transform: translateY(-100%);
+      animation: slideDown 0.8s ease-out 1s forwards;
+    }
+
+    .logo {
+      font-size: 1.7em;
+      color: #c77dff;
+      position: relative;
+      text-decoration: none;
+    }
+
+    .logo::after {
+      content: '';
+      position: absolute;
+      width: 100%;
+      height: 2px;
+      background: #c77dff;
+      left: 0;
+      bottom: -5px;
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.4s ease;
+    }
+    
+    .logo:hover::after {
+      transform: scaleX(1);
+    }
+
+    nav a {
+      color: #c77dff;
+      text-decoration: none;
+      margin-left: 25px;
+      font-size: 1em;
+      transition: color 0.3s ease;
+      opacity: 0;
+      animation: fadeIn 0.5s ease forwards;
+    }
+
+    nav a:nth-child(1) { animation-delay: 1.6s; }
+    nav a:nth-child(2) { animation-delay: 1.8s; }
+    nav a:nth-child(3) { animation-delay: 2.0s; }
+    nav a:nth-child(4) { animation-delay: 2.2s; }
+
+    nav a:hover {
+      color: #7f5af0;
+    }
+
+    /* Main Content Section Styles */
+    .clients-section {
+      padding: 150px 50px 50px;
+      text-align: center;
+      position: relative;
+      z-index: 5;
+    }
+
+    .clients-section h1 {
+      font-size: 3.5em;
+      color: #c77dff;
+      text-shadow: 0 0 20px #c77dff;
+      margin-bottom: 20px;
+      opacity: 0;
+      animation: fadeInUp 1s ease 1.7s forwards, pulseGlow 3s infinite 3.2s;
+    }
+
+    .clients-section .intro-text {
+      font-size: 1.2em;
+      color: #ccc;
+      max-width: 800px;
+      margin: 0 auto 80px auto;
+      line-height: 1.6;
+      opacity: 0;
+      animation: fadeInUp 1s ease 2.2s forwards;
+    }
+    
+    /* Client Logos Section */
+    .client-logos {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 60px;
+        margin-bottom: 120px;
+    }
+
+    .client-logo {
+        opacity: 0;
+        transform: translateY(30px);
+        animation: fadeInUp 0.8s ease-out forwards;
+    }
+    
+    .client-logo svg {
+        height: 50px;
+        width: auto;
+        max-width: 150px;
+        fill: #9a9aae;
+        transition: fill 0.3s ease, transform 0.3s ease;
+    }
+    
+    .client-logo svg:hover {
+        fill: #ffffff;
+        transform: scale(1.1);
+    }
+
+    /* Animation delays for logos */
+    .client-logo:nth-child(1) { animation-delay: 2.4s; }
+    .client-logo:nth-child(2) { animation-delay: 2.6s; }
+    .client-logo:nth-child(3) { animation-delay: 2.8s; }
+    .client-logo:nth-child(4) { animation-delay: 3.0s; }
+    .client-logo:nth-child(5) { animation-delay: 3.2s; }
+    .client-logo:nth-child(6) { animation-delay: 3.4s; }
+
+    /* --- 'Our Approach' Section --- */
+    .approach-section {
+        padding: 100px 50px;
+        text-align: center;
+        position: relative;
+        z-index: 5;
+    }
+
+    .approach-section h2 {
+        font-size: 2.8em;
+        color: #c77dff;
+        margin-bottom: 60px;
+        opacity: 0;
+        transform: translateY(30px);
+        transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+    }
+
+    .approach-section.is-visible h2 {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    
+    .approach-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 40px;
+        max-width: 1200px;
+        margin: 0 auto;
+        perspective: 1000px; /* Add for 3D effect */
+    }
+
+    .approach-card {
+        background-color: rgba(26, 26, 46, 0.4);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 15px;
+        padding: 40px 30px;
+        text-align: center;
+        opacity: 0;
+        transform: translateY(50px);
+        transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.8s ease-out, box-shadow 0.4s ease;
+        position: relative; /* For pseudo-elements */
+        transform-style: preserve-3d;
+    }
+
+    .approach-card::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0; bottom: 0;
+        border-radius: 15px;
+        border: 2px solid transparent;
+        background: linear-gradient(45deg, #7f5af0, #c77dff) border-box;
+        -webkit-mask: 
+             linear-gradient(#fff 0 0) padding-box, 
+             linear-gradient(#fff 0 0);
+        -webkit-mask-composite: destination-out;
+        mask-composite: exclude;
+        opacity: 0;
+        transition: opacity 0.4s ease;
+        transform: translateZ(-10px);
+    }
+
+    .approach-card.is-visible {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    .approach-card:nth-child(2) { transition-delay: 0.15s; }
+    .approach-card:nth-child(3) { transition-delay: 0.3s; }
+    .approach-card:nth-child(4) { transition-delay: 0.45s; }
+
+    .approach-card:hover {
+        transform: translateY(-10px) rotateX(8deg) rotateY(3deg) scale(1.03);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    .approach-card:hover::before {
+        opacity: 1;
+    }
+
+    .approach-card .icon,
+    .approach-card h3,
+    .approach-card p {
+        opacity: 0;
+        transform: translateY(20px);
+        transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+
+    .approach-card.is-visible .icon,
+    .approach-card.is-visible h3,
+    .approach-card.is-visible p {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    .approach-card.is-visible .icon { transition-delay: 0.3s; }
+    .approach-card.is-visible h3 { transition-delay: 0.4s; }
+    .approach-card.is-visible p { transition-delay: 0.5s; }
+
+    .approach-card .icon {
+        width: 60px;
+        height: 60px;
+        margin: 0 auto 25px;
+        fill: #7f5af0;
+        transition: transform 0.3s ease;
+    }
+
+    .approach-card:hover .icon {
+        transform: translateY(0) scale(1.15) rotate(-10deg) translateZ(20px);
+    }
+    
+    .approach-card h3 {
+        font-size: 1.5em;
+        color: #fff;
+        margin-bottom: 15px;
+    }
+
+    .approach-card p {
+        font-size: 1em;
+        line-height: 1.6;
+        color: #ccc;
+    }
+
+    /* Testimonials Section */
+    .testimonials-section {
+        padding: 100px 50px;
+        position: relative;
+        z-index: 5;
+    }
+    
+    .testimonials-section h2 {
+        font-size: 2.8em;
+        color: #c77dff;
+        margin-bottom: 60px;
+        opacity: 0;
+        transform: translateY(30px);
+        transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+    }
+    
+    .testimonials-section.is-visible h2 {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    .testimonials-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 30px;
+        max-width: 1200px;
+        margin: 0 auto;
+    }
+
+    .testimonial-card {
+        background-color: rgba(26, 26, 46, 0.3);
+        backdrop-filter: blur(10px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 15px;
+        padding: 35px;
+        text-align: left;
+        border-left: 5px solid #7f5af0;
+        opacity: 0;
+        transform: scale(0.9) translateY(50px);
+        transition: transform 0.8s cubic-bezier(0.165, 0.84, 0.44, 1), opacity 0.8s ease-out, box-shadow 0.3s ease;
+    }
+    
+    .testimonial-card.is-visible {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+
+    .testimonial-card:nth-child(2) { transition-delay: 0.15s; }
+    .testimonial-card:nth-child(3) { transition-delay: 0.3s; }
+    
+    .testimonial-card:hover {
+        transform: translateY(-10px) scale(1.02);
+        box-shadow: 0 10px 30px rgba(127, 90, 240, 0.2);
+    }
+
+    .testimonial-card .quote,
+    .testimonial-card .author-info {
+        opacity: 0;
+        transform: translateY(30px);
+        transition: opacity 0.6s ease-out, transform 0.6s cubic-bezier(0.165, 0.84, 0.44, 1);
+    }
+
+    .testimonial-card.is-visible .quote,
+    .testimonial-card.is-visible .author-info {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    .testimonial-card.is-visible .quote { transition-delay: 0.3s; }
+    .testimonial-card.is-visible .author-info { transition-delay: 0.4s; }
+
+    .testimonial-card .quote {
+        font-size: 1.1em;
+        line-height: 1.6;
+        color: #eee;
+        margin-top: 0;
+        margin-bottom: 25px;
+        font-style: italic;
+    }
+
+    .testimonial-card .author-info {
+        margin-top: auto;
+    }
+
+    .testimonial-card .author {
+        font-size: 1.1em;
+        font-weight: 700;
+        color: #ffffff;
+        margin: 0;
+    }
+
+    .testimonial-card .company {
+        font-size: 0.9em;
+        color: #c77dff;
+        margin: 5px 0 0 0;
+    }
+
+    /* --- CTA Section --- */
+    .cta-section {
+        padding: 120px 50px;
+        text-align: center;
+        position: relative;
+        z-index: 5;
+    }
+    
+    .cta-section h2 {
+        font-size: 3em;
+        color: #c77dff;
+        margin-bottom: 20px;
+        opacity: 0;
+        transform: translateY(30px);
+        transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+        transition-delay: 0.1s;
+    }
+    
+    .cta-section p {
+        font-size: 1.2em;
+        color: #ccc;
+        margin-bottom: 40px;
+        opacity: 0;
+        transform: translateY(30px);
+        transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+        transition-delay: 0.25s;
+    }
+
+    .cta-section.is-visible h2,
+    .cta-section.is-visible p {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    .cta-button {
+        display: inline-block;
+        background: linear-gradient(45deg, #7f5af0, #c77dff);
+        color: #fff;
+        padding: 18px 40px;
+        border-radius: 50px;
+        text-decoration: none;
+        font-size: 1.1em;
+        font-weight: 700;
+        position: relative;
+        overflow: hidden;
+        z-index: 1;
+        opacity: 0;
+        transform: scale(0.8);
+        transition: opacity 0.8s ease, transform 0.8s ease, box-shadow 0.3s ease;
+        transition-delay: 0.4s;
+    }
+
+    .cta-section.is-visible .cta-button {
+        opacity: 1;
+        transform: scale(1);
+        animation: pulseBorder 2.5s infinite 1s;
+    }
+
+    .cta-button:hover {
+        transform: scale(1.05);
+        box-shadow: 0 0 30px #c77dff, 0 0 15px #7f5af0;
+    }
+
+    /* Keyframe Animations */
+    @keyframes slideDown {
+      to { transform: translateY(0); }
+    }
+
+    @keyframes fadeIn {
+        to { opacity: 1; }
+    }
+
+    @keyframes fadeInUp {
+      from { transform: translateY(30px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    
+    @keyframes pulseGlow {
+        0%, 100% { text-shadow: 0 0 20px #c77dff; }
+        50% { text-shadow: 0 0 35px #c77dff, 0 0 10px #ffffff; }
+    }
+
+    @keyframes pulseBorder {
+        0% { box-shadow: 0 0 0 0 rgba(199, 125, 255, 0.7); }
+        70% { box-shadow: 0 0 0 20px rgba(199, 125, 255, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(199, 125, 255, 0); }
+    }
+
+  </style>
+</head>
+<body>
+
+  <div id="shutter-transition-overlay"></div>
+  
+  <canvas id="bgCanvas"></canvas>
+  
+  <header>
+    <a href="index.html" class="logo">DEV/HELPERS</a>
+    <nav>
+      <a href="index.html">About</a>
+      <a href="services.html">Services</a>
+      <a href="clients.html">Our Clients</a>
+      <a href="contact.html">Contact Us</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="clients-section">
+      <h1>Trusted By The Best</h1>
+      <p class="intro-text">
+        We partner with innovative companies of all sizes, from ambitious startups to global enterprises, to build groundbreaking digital products.
+      </p>
+
+      <div class="client-logos">
+        <div class="client-logo">
+            <!-- HP -->
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 0c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm4.585 16.416c-.524.417-1.11.758-1.748 1.015-.638.258-1.32.387-2.037.387-1.254 0-2.358-.33-3.307-.989-.949-.66-1.632-1.545-2.041-2.651-.409-1.106-.613-2.348-.613-3.719 0-1.254.214-2.45.642-3.58.428-1.13.99-2.062 1.677-2.787s1.49-.963 2.4-1.284c.1-.035.2-.05.3-.05.21 0 .37.13.37.37v11.77c0 .24-.16.37-.37.37-.1 0-.2-.015-.3-.05-.91-.32-1.623-.951-2.041-1.883h.06c.747 1.35 1.88 2.025 3.393 2.025.855 0 1.623-.27 2.3-.81.677-.54 1.016-1.25 1.016-2.13 0-.92-.38-1.71-1.14-2.37-.76-.66-1.74-1.17-2.94-1.53l-.9-.27c-.6-.18-1.08-.42-1.44-.72s-.54-.69-.54-1.17c0-.51.21-1.02.63-1.53.42-.51 1.02-.765 1.8-.765.84 0 1.5.24 1.98.72.48.48.72 1.08.72 1.8h2.16c0-1.14-.3-2.16-.9-3.06s-1.44-1.62-2.52-2.16-2.34-.81-3.78-.81c-1.26 0-2.43.27-3.51.81-1.08.54-1.95 1.29-2.61 2.25s-.99 2.1-1.02 3.42c0 .3.12.45.36.45.24 0 .36-.15.36-.45 0-1.2.3-2.22.9-3.06.6-.84 1.41-1.5 2.43-1.98.51-.255.99-.442 1.44-.562.45-.119.87-.179 1.26-.179.75 0 1.41.15 1.98.45.57.3.99.69 1.26 1.17.27.48.405.99.405 1.53 0 .78-.27 1.44-.81 1.98-.54.54-1.26.93-2.16 1.17l-1.02.33c-.75.24-1.35.54-1.8.9s-.675.81-.675 1.35c0 .54.18 1.02.54 1.44s.84.63 1.44.63c.42 0 .81-.09 1.17-.27s.69-.42.99-.72h.06c-.45.78-1.05 1.41-1.8 1.89-.75.48-1.62.72-2.61.72-1.02 0-1.92-.27-2.7-.81-.78-.54-1.35-1.26-1.71-2.16s-.54-1.92-.54-3.06c0-2.34.81-4.23 2.43-5.67 1.62-1.44 3.75-2.16 6.39-2.16 2.01 0 3.72.54 5.13 1.62 1.41 1.08 2.115 2.55 2.115 4.41.001 1.499-.509 2.819-1.527 3.959z"/></svg>
+        </div>
+        <div class="client-logo">
+            <!-- Windows -->
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="m0 3.429 9.429-1.429v9.571h-9.429zm9.429 10.971-9.429 1.429v-9.429h9.429zm1.143 1.5l13.429 2.029v-11.957h-13.429zm0-20.957v11.957h13.429v-9.929z"/></svg>
+        </div>
+        <div class="client-logo">
+            <!-- Microsoft -->
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M0 0h11.25v11.25h-11.25zm12.75 0h11.25v11.25h-11.25zm-12.75 12.75h11.25v11.25h-11.25zm12.75 0h11.25v11.25h-11.25z"/></svg>
+        </div>
+        <div class="client-logo">
+            <!-- Amazon -->
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M16.152 18.297c-.032.032-.063.063-.095.095-.733.797-1.625 1.4-2.58 1.772-1.092.427-2.246.643-3.418.643-2.035 0-3.952-.771-5.463-2.282-1.511-1.511-2.282-3.428-2.282-5.463s.771-3.952 2.282-5.463c1.511-1.511 3.428-2.282 5.463-2.282 2.295 0 4.471.884 6.095 2.508 1.625 1.625 2.508 3.8 2.508 6.095 0 .285-.018.568-.052.846-.035.285-.084.568-.146.846l-.063.26-.063.251c-.032.127-.063.25-.095.38l-.032.095c-1.359-2.056-3.428-3.04-5.59-3.04-2.81 0-5.188 1.865-5.942 4.541-.127.414-.191.829-.191 1.264s.063.846.191 1.264c.758 2.675 3.133 4.541 5.942 4.541.979 0 1.959-.285 2.778-.79l.127.38c.032.063.032.127.063.191zm6.095-5.463c-.032.032-.063.063-.095.095-2.056 2.056-5.431 2.056-7.487 0s-2.056-5.431 0-7.487c2.056-2.056 5.431-2.056 7.487 0 .032.032.063.063.095.095v-.191c0-3.04-2.468-5.529-5.529-5.529-3.06 0-5.529 2.489-5.529 5.529s2.468 5.529 5.529 5.529c1.47 0 2.842-.568 3.857-1.545v-1.928h-2.282v-1.928h4.206c.159.948.251 1.896.251 2.842z"/></svg>
+        </div>
+         <div class="client-logo">
+            <!-- Google -->
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M21.35,11.1H12.18V13.83H18.69C18.36,17.64 15.19,19.27 12.19,19.27C8.36,19.27 5,16.25 5,12C5,7.9 8.2,4.73 12.19,4.73C15.29,4.73 17.1,6.7 17.1,6.7L19,4.72C19,4.72 16.56,2.18 12.19,2.18C6.42,2.18 2.03,6.8 2.03,12C2.03,17.05 6.16,21.82 12.21,21.82C17.6,21.82 21.5,18.33 21.5,12.91C21.5,11.76 21.35,11.1 21.35,11.1V11.1Z"/></svg>
+        </div>
+         <div class="client-logo">
+            <!-- Intel -->
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M22.53,17.39a1.5,1.5,0,0,0,1-1.42,1.48,1.48,0,0,0-.47-1.09,11.53,11.53,0,0,0-2.6-2.3,10.88,10.88,0,0,0-3.23-1.65V9.17a10.91,10.91,0,0,0,3.23-1.65,11.5,11.5,0,0,0,2.6-2.3A1.51,1.51,0,0,0,24,4.13a1.53,1.53,0,0,0-1-1.43,1.5,1.5,0,0,0-1.56.46,12.44,12.44,0,0,0-2.88,3.2,10,10,0,0,0-3.32,2.37V3.34H11.72V20.66h3.52V15.27a10,10,0,0,0,3.32,2.37,12.48,12.48,0,0,0,2.88,3.2A1.5,1.5,0,0,0,22.53,17.39ZM9.81,20.66H.47V3.34H9.81Z"/></svg>
+        </div>
+      </div>
+    </section>
+
+    <section class="approach-section">
+        <h2>Our Strategic Approach</h2>
+        <div class="approach-grid">
+            <div class="approach-card">
+                <svg class="icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                <h3>1. Discovery</h3>
+                <p>We dive deep into your project goals, target audience, and market landscape to build a comprehensive strategic roadmap for success.</p>
+            </div>
+            <div class="approach-card">
+                <svg class="icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
+                <h3>2. Design & UX</h3>
+                <p>Our design team crafts intuitive, engaging, and visually stunning user interfaces that deliver a seamless user experience across all devices.</p>
+            </div>
+            <div class="approach-card">
+                 <svg class="icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z M7 7h10v2H7z"/></svg>
+                <h3>3. Development</h3>
+                <p>Following agile methodologies, our developers write clean, scalable, and robust code, ensuring your product is built for the future.</p>
+            </div>
+             <div class="approach-card">
+                <svg class="icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>
+                <h3>4. Launch & Scale</h3>
+                <p>We manage the deployment process from end to end and provide ongoing support to ensure smooth operation and future scalability.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="testimonials-section">
+        <h2>What Our Partners Say</h2>
+        <div class="testimonials-grid">
+            <div class="testimonial-card">
+                <p class="quote">"Working with DEV/HELPERS felt like they were part of our in-house team. Their dedication, technical expertise, and proactive communication were instrumental in launching our new platform ahead of schedule."</p>
+                <div class="author-info">
+                    <p class="author">Jane Doe</p>
+                    <p class="company">Project Manager, Amazon Web Services</p>
+                </div>
+            </div>
+            <div class="testimonial-card">
+                <p class="quote">"The level of quality and attention to detail is just phenomenal. They transformed our legacy systems into a modern, scalable cloud infrastructure without any downtime. Truly impressive."</p>
+                <div class="author-info">
+                    <p class="author">John Smith</p>
+                    <p class="company">Lead Engineer, Microsoft Azure</p>
+                </div>
+            </div>
+            <div class="testimonial-card">
+                <p class="quote">"From UI/UX design to complex backend logic, the team delivered on all fronts. Their ability to quickly grasp our complex business needs and translate them into an elegant solution was a game-changer for us."</p>
+                <div class="author-info">
+                    <p class="author">Emily White</p>
+                    <p class="company">Director of Product, HP</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="cta-section">
+      <h2>Ready To Build The Future?</h2>
+      <p>Let's connect and discuss how we can elevate your next project.</p>
+      <a href="contact.html" class="cta-button">Get In Touch</a>
+    </section>
+
+  </main>
+
+  <!-- 3D Background Script -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"></script>
+  <script>
+    // --- Scene, Camera, and Renderer Setup ---
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+    const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('bgCanvas'), alpha: true, antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+
+    // --- Mouse tracking ---
+    let mouseX = 0, mouseY = 0;
+    document.addEventListener('mousemove', (event) => {
+        mouseX = (event.clientX - window.innerWidth / 2) / (window.innerWidth / 2);
+        mouseY = (event.clientY - window.innerHeight / 2) / (window.innerHeight / 2);
+    });
+
+    // --- Particles ---
+    const particlesGeometry = new THREE.BufferGeometry();
+    const particlesCount = 5000;
+    const posArray = new Float32Array(particlesCount * 3);
+    for(let i = 0; i < particlesCount * 3; i++) {
+        posArray[i] = (Math.random() - 0.5) * 20;
+    }
+    particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+    const particlesMaterial = new THREE.PointsMaterial({ size: 0.015, color: 0xffffff, transparent: true, opacity: 0.7 });
+    const particles = new THREE.Points(particlesGeometry, particlesMaterial);
+    scene.add(particles);
+
+    // --- 3D Objects ---
+    const objectGroup = new THREE.Group();
+    scene.add(objectGroup);
+    const sphereGeometry = new THREE.SphereGeometry(0.6, 32, 32);
+    const sphereMaterial = new THREE.MeshStandardMaterial({ color: 0xc77dff, emissive: 0xc77dff, emissiveIntensity: 1.5, metalness: 0.6, roughness: 0.2 });
+    const sphere = new THREE.Mesh(sphereGeometry, sphereMaterial);
+    objectGroup.add(sphere);
+
+    const rings = [];
+    [{ radius: 1.2, tube: 0.15, x: 0.5, y: 0.3 }, { radius: 1.6, tube: 0.2, x: 0.8, y: 0.6 }, { radius: 2.0, tube: 0.25, x: 1.0, y: 0.9 }].forEach(config => {
+      const torusGeometry = new THREE.TorusGeometry(config.radius, config.tube, 16, 100);
+      const torusMaterial = new THREE.MeshStandardMaterial({ color: 0x7f5af0, metalness: 0.9, roughness: 0.15 });
+      const torus = new THREE.Mesh(torusGeometry, torusMaterial);
+      torus.rotation.set(config.x, config.y, 0);
+      objectGroup.add(torus);
+      rings.push(torus);
+    });
+    objectGroup.position.y = -0.2;
+
+    // --- Lighting ---
+    scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+    const pointLight = new THREE.PointLight(0xffffff, 1.5);
+    pointLight.position.set(5, 5, 5);
+    scene.add(pointLight);
+    camera.position.z = 4.5;
+    
+    // --- Scroll interaction ---
+    let lastScrollY = window.scrollY;
+    window.addEventListener('scroll', () => {
+        objectGroup.rotation.z += (window.scrollY - lastScrollY) * 0.0002;
+        lastScrollY = window.scrollY;
+    });
+
+    // --- Animation Loop ---
+    function animate() {
+      requestAnimationFrame(animate);
+      particles.rotation.y += 0.0002;
+      
+      const targetRotationY = mouseX * 0.3;
+      const targetRotationX = mouseY * 0.3;
+      objectGroup.rotation.y += (targetRotationY - objectGroup.rotation.y) * 0.05;
+      objectGroup.rotation.x += (targetRotationX - objectGroup.rotation.x) * 0.05;
+      sphere.rotation.y += 0.01;
+      rings.forEach((ring, i) => {
+        ring.rotation.x += 0.005 + i * 0.002;
+        ring.rotation.y += 0.005 + i * 0.002;
+      });
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // --- Window Resize ---
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+    
+    // --- Page Load & Animation Logic ---
+    document.addEventListener('DOMContentLoaded', () => {
+        // Shutter Transition
+        const overlay = document.getElementById('shutter-transition-overlay');
+        const numPanes = 6;
+        const paneDuration = 600;
+        const paneStagger = 80;
+        for (let i = 0; i < numPanes; i++) {
+            const pane = document.createElement('div');
+            pane.classList.add('shutter-pane');
+            overlay.appendChild(pane);
+        }
+        const panes = Array.from(document.getElementsByClassName('shutter-pane'));
+
+        // Play transition in
+        overlay.classList.add('is-opening');
+        panes.forEach((pane, i) => pane.style.transitionDelay = `${i * paneStagger}ms`);
+        setTimeout(() => overlay.style.pointerEvents = 'none', paneDuration + (numPanes * paneStagger));
+
+        // Page Exit Animation
+        document.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', e => {
+                const url = link.getAttribute('href');
+                if (url && url !== '#' && !url.startsWith('#')) {
+                    e.preventDefault();
+                    overlay.style.pointerEvents = 'auto';
+                    overlay.classList.remove('is-opening');
+                    overlay.classList.add('is-closing');
+                    panes.forEach((pane, i) => pane.style.transitionDelay = `${i * paneStagger}ms`);
+                    setTimeout(() => window.location.href = new URL(url, window.location.href).href, paneDuration + (numPanes * paneStagger));
+                }
+            });
+        });
+
+        // Animate Sections on Scroll
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                } else {
+                    entry.target.classList.remove('is-visible');
+                }
+            });
+        }, { threshold: 0.15 });
+
+        // Observe all sections and cards that need animation
+        const animatedElements = document.querySelectorAll('.testimonial-card, .testimonials-section, .approach-section, .approach-card, .cta-section');
+        animatedElements.forEach(el => observer.observe(el));
+    });
+  </script>
+</body>
+</html>

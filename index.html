@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DEV/HELPERS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500&display=swap" rel="stylesheet">
+  <style>
+    /* General Body Styles */
+    body {
+      margin: 0;
+      font-family: 'Orbitron', sans-serif;
+      background-color: #1a1a2e; /* Deep navy background */
+      color: #fff;
+      overflow-x: hidden;
+    }
+    
+    /* Page Transition Shutter Overlay */
+    #shutter-transition-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 9999;
+      display: flex;
+      pointer-events: auto; /* Block interaction during initial load */
+    }
+
+    .shutter-pane {
+      flex-grow: 1;
+      background-color: #1a1a2e;
+      transform: scaleY(1); /* Start closed */
+      transition: transform 0.6s cubic-bezier(0.86, 0, 0.07, 1);
+    }
+
+    /* Class to trigger the opening animation on page load */
+    #shutter-transition-overlay.is-opening .shutter-pane {
+      transform-origin: bottom; /* Open upwards */
+      transform: scaleY(0);
+    }
+
+    /* Class to trigger the closing animation on page exit */
+    #shutter-transition-overlay.is-closing .shutter-pane {
+      transform-origin: top; /* Close downwards */
+      transform: scaleY(1);
+    }
+
+
+    /* Canvas Styles - Fixed to stay in background */
+    #bgCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+    }
+
+    /* Header Styles */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 50px;
+      position: fixed;
+      width: calc(100% - 100px); /* Adjust width for padding */
+      top: 0;
+      left: 0;
+      z-index: 10;
+      background-color: rgba(0, 0, 0, 0.5);
+      transform: translateY(-100%);
+      animation: slideDown 0.8s ease-out 1s forwards; /* Delay start for new transition */
+    }
+
+    .logo {
+      font-size: 1.7em;
+      color: #c77dff;
+      position: relative;
+      opacity: 0;
+      animation: fadeInUp 1s ease 1s forwards;
+    }
+
+    .logo::after {
+      content: '';
+      position: absolute;
+      width: 100%;
+      height: 2px;
+      background: #c77dff;
+      left: 0;
+      bottom: -5px;
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.4s ease;
+    }
+    
+    .logo:hover::after {
+        transform: scaleX(1);
+    }
+
+    nav a {
+      color: #c77dff;
+      text-decoration: none;
+      margin-left: 25px;
+      font-size: 1em;
+      transition: color 0.3s ease;
+      opacity: 0;
+      animation: fadeIn 0.5s ease forwards;
+    }
+    
+    nav a:nth-child(1) { animation-delay: 1.6s; }
+    nav a:nth-child(2) { animation-delay: 1.8s; }
+    nav a:nth-child(3) { animation-delay: 2.0s; }
+    nav a:nth-child(4) { animation-delay: 2.2s; }
+
+    nav a:hover {
+      color: #7f5af0;
+    }
+    
+    /* Hero Content - Occupies the first 100vh */
+    .hero-content-wrapper {
+        height: 100vh;
+        position: relative;
+    }
+
+    /* Top-left animated text */
+    .hero-content {
+      position: absolute;
+      top: 25vh;
+      left: 50px;
+      z-index: 5;
+      text-align: left;
+      max-width: 600px;
+    }
+    
+    .hero-content h1 {
+      font-size: 3.5em;
+      color: #c77dff;
+      text-shadow: 0 0 20px #c77dff;
+      margin-bottom: 0px;
+      margin-top: 0;
+      opacity: 0;
+      animation: fadeInUp 1s ease 1.2s forwards;
+    }
+
+    .hero-content .hero-subtitle {
+      font-size: 3.5em;
+      color: #c77dff;
+      text-shadow: 0 0 20px #c77dff;
+      margin-top: -10px;
+      margin-bottom: 15px;
+      opacity: 0;
+      animation: fadeInUp 1s ease 1.5s forwards;
+      font-family: 'Orbitron', sans-serif;
+    }
+
+    .hero-content .hero-tagline {
+      font-size: 1.2em;
+      color: #aaa;
+      max-width: 600px;
+      opacity: 0;
+      animation: fadeInUp 1s ease 1.8s forwards;
+    }
+
+    /* Bottom-right text lines */
+    .bottom-right {
+      position: absolute;
+      bottom: 20px;
+      right: 30px;
+      text-align: right;
+      color: #ccc;
+      font-size: 0.9em;
+      z-index: 5;
+    }
+
+    .bottom-right p {
+      margin: 4px 0;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.7);
+      opacity: 0;
+      animation: fadeInUp 1s ease forwards;
+    }
+    
+    .bottom-right p:nth-child(1) { animation-delay: 2.0s; }
+    .bottom-right p:nth-child(2) { animation-delay: 2.2s; }
+    .bottom-right p:nth-child(3) { animation-delay: 2.4s; }
+    .bottom-right p:nth-child(4) { animation-delay: 2.6s; }
+    
+    /* Scroll Down Indicator */
+    .scroll-down {
+        position: absolute;
+        bottom: 30px;
+        left: 50%;
+        color: #fff;
+        font-size: 1.5em;
+        z-index: 5;
+        opacity: 0;
+        animation: fadeIn 1s ease 3s forwards, bounce 2s infinite 3s;
+    }
+
+    /* More info section after scroll */
+    section.more-info {
+      padding: 100px 20px;
+      background-color: rgba(26, 26, 46, 0.2);
+      backdrop-filter: blur(10px);
+      color: #eee;
+      text-align: center;
+      min-height: 50vh;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    section.more-info h2 {
+      font-size: 2.5em;
+      margin-bottom: 20px;
+      color: #c77dff;
+    }
+
+    section.more-info p {
+      max-width: 700px;
+      margin: 0 auto;
+      font-size: 1.1em;
+      line-height: 1.6;
+      color: #ccc;
+    }
+    
+    /* Scroll-triggered animations for sections */
+    .more-info h2, .more-info p {
+        opacity: 0;
+        transform: translateY(30px);
+        transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+    }
+    
+    .more-info.is-visible h2 {
+        opacity: 1; transform: translateY(0); transition-delay: 0.2s;
+    }
+    .more-info.is-visible p {
+        opacity: 1; transform: translateY(0); transition-delay: 0.4s;
+    }
+
+    /* Keyframe Animations */
+    @keyframes slideDown {
+      to { transform: translateY(0); }
+    }
+    
+    @keyframes fadeIn {
+        to { opacity: 1; }
+    }
+
+    @keyframes bounce {
+        0%, 20%, 50%, 80%, 100% { transform: translateY(0) translateX(-50%); }
+        40% { transform: translateY(-20px) translateX(-50%); }
+        60% { transform: translateY(-10px) translateX(-50%); }
+    }
+
+    @keyframes fadeInUp {
+      from { transform: translateY(30px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    
+  </style>
+</head>
+<body>
+  
+  <div id="shutter-transition-overlay"></div>
+  
+  <canvas id="bgCanvas"></canvas>
+  
+  <!-- Header with logo and nav -->
+  <header>
+    <div class="logo">DEV/HELPERS</div>
+    <nav>
+      <a href="index.html">About</a>
+      <a href="services.html">Services</a>
+      <a href="client.html">Our Clients</a>
+      <a href="contact.html">Contact Us</a>
+    </nav>
+  </header>
+  
+  <div class="hero-content-wrapper">
+      <!-- Animated Text -->
+      <div class="hero-content">
+          <h1>DEV/HELPERS</h1>
+          <p class="hero-subtitle">Development team</p>
+          <p class="hero-tagline">Built off-site. Feels in-house.</p>
+      </div>
+      
+      <div class="bottom-right">
+        <p>Custom software</p>
+        <p>Remote team</p>
+        <p>Enterprise-ready</p>
+        <p>Trusted worldwide</p>
+      </div>
+      <div class="scroll-down">&#8595;</div>
+  </div>
+
+
+  <!-- More info section (Visible after scroll) -->
+  <section id="about" class="more-info">
+    <h2>What We Do</h2>
+    <p>
+      We provide top-tier remote development teams that work as a seamless extension of your business. 
+      From MVPs to large-scale platforms, we help you scale, adapt, and deliver faster. Our expertise spans across modern web technologies, cloud infrastructure, and enterprise-grade software solutions.
+    </p>
+  </section>
+
+  <!-- 3D Background Script -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"></script>
+  <script>
+    // --- Scene, Camera, and Renderer Setup ---
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(
+      75,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      1000
+    );
+    const renderer = new THREE.WebGLRenderer({
+      canvas: document.getElementById('bgCanvas'),
+      alpha: true,
+      antialias: true
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+
+    // --- Mouse tracking for interaction ---
+    let mouseX = 0;
+    let mouseY = 0;
+    document.addEventListener('mousemove', (event) => {
+        mouseX = (event.clientX - window.innerWidth / 2) / (window.innerWidth / 2);
+        mouseY = (event.clientY - window.innerHeight / 2) / (window.innerHeight / 2);
+    });
+
+    // --- Particles ---
+    const particlesGeometry = new THREE.BufferGeometry();
+    const particlesCount = 5000;
+    const posArray = new Float32Array(particlesCount * 3);
+
+    for(let i = 0; i < particlesCount * 3; i++) {
+        posArray[i] = (Math.random() - 0.5) * 20; // Spread particles
+    }
+
+    particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+
+    const particlesMaterial = new THREE.PointsMaterial({
+        size: 0.015,
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.7
+    });
+
+    const particles = new THREE.Points(particlesGeometry, particlesMaterial);
+    scene.add(particles);
+
+    // --- Objects in the Scene ---
+    const objectGroup = new THREE.Group();
+    scene.add(objectGroup);
+
+    // Glowing central sphere
+    const sphereGeometry = new THREE.SphereGeometry(0.6, 32, 32);
+    const sphereMaterial = new THREE.MeshStandardMaterial({
+      color: 0xc77dff,
+      emissive: 0xc77dff,
+      emissiveIntensity: 1.5,
+      metalness: 0.6,
+      roughness: 0.2
+    });
+    const sphere = new THREE.Mesh(sphereGeometry, sphereMaterial);
+    objectGroup.add(sphere);
+
+    // Surrounding rings
+    const rings = [];
+    const ringConfigs = [
+      { radius: 1.2, tube: 0.15, x: 0.5, y: 0.3 },
+      { radius: 1.6, tube: 0.2, x: 0.8, y: 0.6 },
+      { radius: 2.0, tube: 0.25, x: 1.0, y: 0.9 }
+    ];
+
+    ringConfigs.forEach((config) => {
+      const torusGeometry = new THREE.TorusGeometry(config.radius, config.tube, 16, 100);
+      const torusMaterial = new THREE.MeshStandardMaterial({
+        color: 0x7f5af0,
+        metalness: 0.9,
+        roughness: 0.15,
+        emissive: 0x000000
+      });
+      const torus = new THREE.Mesh(torusGeometry, torusMaterial);
+      torus.rotation.x = config.x;
+      torus.rotation.y = config.y;
+      objectGroup.add(torus);
+      rings.push(torus);
+    });
+    
+    // Position the entire group down to avoid header
+    objectGroup.position.y = -0.2;
+
+    // --- Lighting ---
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    scene.add(ambientLight);
+
+    const pointLight = new THREE.PointLight(0xffffff, 1.5);
+    pointLight.position.set(5, 5, 5);
+    scene.add(pointLight);
+
+    camera.position.z = 4.5;
+
+    // --- Scroll interaction ---
+    let lastScrollY = window.scrollY;
+    window.addEventListener('scroll', () => {
+        const scrollY = window.scrollY;
+        // Add a small rotation based on scroll direction
+        objectGroup.rotation.z += (scrollY - lastScrollY) * 0.0002;
+        lastScrollY = scrollY;
+    });
+
+    // --- Animation Loop ---
+    function animate() {
+      requestAnimationFrame(animate);
+      
+      // Animate particles
+      particles.rotation.y += 0.0002;
+
+      // Add mouse interaction for a parallax effect
+      const targetRotationY = mouseX * 0.3;
+      const targetRotationX = mouseY * 0.3;
+      objectGroup.rotation.y += (targetRotationY - objectGroup.rotation.y) * 0.05;
+      objectGroup.rotation.x += (targetRotationX - objectGroup.rotation.x) * 0.05;
+
+      // Idle animations
+      sphere.rotation.y += 0.01;
+      rings.forEach((ring, i) => {
+        ring.rotation.x += 0.005 + i * 0.002;
+        ring.rotation.y += 0.005 + i * 0.002;
+      });
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    // --- Window Resize Handler ---
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // --- Page Transition & Scroll Animation Logic ---
+    if (history.scrollRestoration) {
+        history.scrollRestoration = 'manual';
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- Shutter Page Transition ---
+        const overlay = document.getElementById('shutter-transition-overlay');
+        const numPanes = 6;
+        const paneDuration = 600;
+        const paneStagger = 80;
+
+        // Create shutter panes
+        for (let i = 0; i < numPanes; i++) {
+            const pane = document.createElement('div');
+            pane.classList.add('shutter-pane');
+            overlay.appendChild(pane);
+        }
+        const panes = Array.from(document.getElementsByClassName('shutter-pane'));
+
+        function playTransitionIn() {
+            overlay.classList.add('is-opening');
+            panes.forEach((pane, i) => {
+                pane.style.transitionDelay = `${i * paneStagger}ms`;
+            });
+            setTimeout(() => {
+                overlay.style.pointerEvents = 'none';
+            }, paneDuration + (numPanes * paneStagger));
+        }
+
+        playTransitionIn();
+
+        // --- Link Handling (Transitions & Smooth Scroll) ---
+        document.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', e => {
+                const url = link.getAttribute('href');
+                const isExternal = url && url !== '#' && !url.startsWith('#');
+                const isAnchor = url && url.startsWith('#');
+
+                if (isExternal) {
+                    e.preventDefault();
+                    overlay.style.pointerEvents = 'auto';
+                    overlay.classList.remove('is-opening');
+                    overlay.classList.add('is-closing');
+                    panes.forEach((pane, i) => {
+                        pane.style.transitionDelay = `${i * paneStagger}ms`;
+                    });
+                    setTimeout(() => {
+                        window.location.href = new URL(url, window.location.href).href;
+                    }, paneDuration + (numPanes * paneStagger));
+                } else if (isAnchor) {
+                    e.preventDefault();
+                    document.querySelector(url).scrollIntoView({
+                        behavior: 'smooth'
+                    });
+                }
+            });
+        });
+
+        window.scrollTo(0, 0);
+        
+        // --- Animate sections on scroll ---
+        const sectionsToAnimate = document.querySelectorAll('.more-info');
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                } else {
+                    entry.target.classList.remove('is-visible');
+                }
+            });
+        }, { threshold: 0.1 });
+
+        sectionsToAnimate.forEach(section => observer.observe(section));
+    });
+        // Prevent browser from restoring scroll position
+        if ('scrollRestoration' in history) {
+          history.scrollRestoration='manual';
+        }
+    
+        // Force scroll to top on full page load (after everything settles)
+        window.addEventListener('load', ()=> {
+            setTimeout(()=> {
+    
+                // Remove any hash fragment
+                if (window.location.hash) {
+                  history.replaceState(null, '', window.location.pathname);
+                }
+    
+                window.scrollTo(0, 0);
+              }
+    
+              , 10); // Small delay ensures this happens *after* browser auto-scroll
+          });
+  </script>
+</body>
+</html>
+

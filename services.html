@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DEV/HELPERS - Services</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    /* General Body Styles */
+    body {
+      margin: 0;
+      font-family: 'Orbitron', sans-serif;
+      background-color: #1a1a2e; /* Deep navy background */
+      color: #fff;
+      overflow-x: hidden;
+    }
+
+    /* Page Transition Shutter Overlay */
+    #shutter-transition-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 9999;
+      display: flex;
+      pointer-events: auto; /* Block interaction during initial load */
+    }
+
+    .shutter-pane {
+      flex-grow: 1;
+      background-color: #1a1a2e;
+      transform: scaleY(1); /* Start closed */
+      transition: transform 0.6s cubic-bezier(0.86, 0, 0.07, 1);
+    }
+
+    /* Class to trigger the opening animation on page load */
+    #shutter-transition-overlay.is-opening .shutter-pane {
+      transform-origin: bottom; /* Open upwards */
+      transform: scaleY(0);
+    }
+
+    /* Class to trigger the closing animation on page exit */
+    #shutter-transition-overlay.is-closing .shutter-pane {
+      transform-origin: top; /* Close downwards */
+      transform: scaleY(1);
+    }
+
+
+    /* Canvas Styles - Fixed to stay in background */
+    #bgCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+    }
+
+    /* Header Styles */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 50px;
+      position: fixed;
+      width: calc(100% - 100px); /* Adjust width for padding */
+      top: 0;
+      left: 0;
+      z-index: 10;
+      background-color: rgba(0, 0, 0, 0.5);
+      transform: translateY(-100%);
+      animation: slideDown 0.8s ease-out 1s forwards; /* Delay start for new transition */
+    }
+
+    .logo {
+      font-size: 1.7em;
+      color: #c77dff;
+      position: relative;
+      text-decoration: none;
+    }
+
+    .logo::after {
+      content: '';
+      position: absolute;
+      width: 100%;
+      height: 2px;
+      background: #c77dff;
+      left: 0;
+      bottom: -5px;
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.4s ease;
+    }
+    
+    .logo:hover::after {
+        transform: scaleX(1);
+    }
+
+    nav a {
+      color: #c77dff;
+      text-decoration: none;
+      margin-left: 25px;
+      font-size: 1em;
+      transition: color 0.3s ease;
+      opacity: 0;
+      animation: fadeIn 0.5s ease forwards;
+    }
+
+    nav a:nth-child(1) { animation-delay: 1.6s; }
+    nav a:nth-child(2) { animation-delay: 1.8s; }
+    nav a:nth-child(3) { animation-delay: 2.0s; }
+    nav a:nth-child(4) { animation-delay: 2.2s; }
+
+    nav a:hover {
+      color: #7f5af0;
+    }
+
+    /* Services Section Styles */
+    .services-section {
+      padding: 150px 50px 100px; /* More top padding to clear the fixed header */
+      text-align: center;
+      position: relative;
+      z-index: 5;
+    }
+
+    .services-section h1 {
+      font-size: 3.5em;
+      color: #c77dff;
+      text-shadow: 0 0 20px #c77dff;
+      margin-bottom: 20px;
+      opacity: 0;
+      animation: fadeInUp 1s ease 1.7s forwards, pulseGlow 3s infinite 3.2s;
+    }
+
+    .services-section .intro-text {
+      font-size: 1.2em;
+      color: #ccc;
+      max-width: 800px;
+      margin: 0 auto 60px auto;
+      line-height: 1.6;
+      opacity: 0;
+      animation: fadeInUp 1s ease 2.2s forwards;
+    }
+
+    /* Grid for Service Cards */
+    .services-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 30px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .service-card {
+      background-color: rgba(26, 26, 46, 0.3);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 15px;
+      padding: 30px;
+      text-align: left;
+      transition: transform 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.8s ease-out, box-shadow 0.3s ease, border-color 0.3s ease;
+      opacity: 0;
+      transform: translateX(-100px); /* All cards start from the left */
+    }
+
+    .service-card.is-visible {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* Staggered animation delays for sequential entrance */
+    .service-card:nth-child(2) { transition-delay: 0.15s; }
+    .service-card:nth-child(3) { transition-delay: 0.3s; }
+    .service-card:nth-child(4) { transition-delay: 0.45s; }
+    .service-card:nth-child(5) { transition-delay: 0.6s; }
+    .service-card:nth-child(6) { transition-delay: 0.75s; }
+    
+    .service-card:hover {
+      transform: translateY(-10px);
+      box-shadow: 0 10px 30px rgba(199, 125, 255, 0.2), 0 0 20px rgba(199, 125, 255, 0.1);
+      border-color: rgba(199, 125, 255, 0.8);
+    }
+    
+    .service-icon, .service-card h3, .service-card p {
+        transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94), opacity 0.5s ease-out;
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    .service-card.is-visible .service-icon {
+        opacity: 1;
+        transform: translateY(0);
+        transition-delay: 0.3s;
+    }
+    .service-card.is-visible h3 {
+        opacity: 1;
+        transform: translateY(0);
+        transition-delay: 0.4s;
+    }
+    .service-card.is-visible p {
+        opacity: 1;
+        transform: translateY(0);
+        transition-delay: 0.5s;
+    }
+
+    .service-icon {
+        width: 50px;
+        height: 50px;
+        color: #c77dff;
+        margin-bottom: 20px;
+    }
+
+    .service-card:hover .service-icon {
+      transform: translateY(0) rotate(15deg) scale(1.1);
+    }
+
+    .service-card h3 {
+      font-size: 1.5em;
+      margin-top: 0;
+      margin-bottom: 15px;
+      color: #ffffff;
+    }
+
+    .service-card p {
+      font-size: 1em;
+      line-height: 1.6;
+      color: #ccc;
+    }
+
+    /* Keyframe Animations */
+    @keyframes slideDown {
+      to { transform: translateY(0); }
+    }
+
+    @keyframes fadeIn {
+        to { opacity: 1; }
+    }
+
+    @keyframes fadeInUp {
+      from { transform: translateY(30px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    
+    @keyframes pulseGlow {
+        0%, 100% { text-shadow: 0 0 20px #c77dff; }
+        50% { text-shadow: 0 0 35px #c77dff, 0 0 10px #ffffff; }
+    }
+
+  </style>
+</head>
+<body>
+
+  <div id="shutter-transition-overlay"></div>
+  
+  <canvas id="bgCanvas"></canvas>
+  
+  <!-- Header with logo and nav -->
+  <header>
+    <a href="index.html" class="logo">DEV/HELPERS</a> <!-- Assuming your main page is index.html -->
+    <nav>
+      <a href="index.html#about">About</a>
+      <a href="services.html">Services</a>
+      <a href="client.html">Our Clients</a>
+      <a href="contact.html">Contact Us</a>
+    </nav>
+  </header>
+
+  <!-- Services Section -->
+  <section class="services-section">
+    <h1>Our Services</h1>
+    <p class="intro-text">
+      We deliver bespoke digital solutions designed to elevate your business. Our team of experts specializes in transforming complex challenges into elegant, high-performance software.
+    </p>
+
+    <div class="services-grid">
+      <!-- Service 1: Custom Software Development -->
+      <div class="service-card">
+        <div class="service-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24"><path d="M8.29,3.34,2.54,9.08a2,2,0,0,0,0,2.83l5.75,5.74a2,2,0,0,0,2.83,0l5.75-5.74a2,2,0,0,0,0-2.83L11.12,3.34a2,2,0,0,0-2.83,0ZM9.71,6.17,14,10.5,9.71,14.78,5.43,10.5Zm11.46,5.19L15.42,5.61a2,2,0,0,0-2.83,0L9.76,8.44l4.28,4.28,2.83-2.83a2,2,0,0,0,0-2.83Zm-2.83,5.65L14,12.72l-4.28,4.28,2.83,2.83a2,2,0,0,0,2.83,0Z"/></svg>
+        </div>
+        <h3>Custom Software Development</h3>
+        <p>From concept to deployment, we build scalable and robust software tailored to your specific business needs, ensuring a perfect fit for your operations.</p>
+      </div>
+      
+      <!-- Service 2: Cloud & DevOps -->
+      <div class="service-card">
+        <div class="service-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24"><path d="M17.44,14.33a4.77,4.77,0,0,0-1.23-3.35,5.1,5.1,0,0,0-3.66-1.5H12a5,5,0,0,0-4.63,3.19,4.2,4.2,0,0,0-1,.1,4.32,4.32,0,0,0-3,4A4.33,4.33,0,0,0,7.63,21H17a4.57,4.57,0,0,0,.44-9.08ZM17,19H7.63a2.34,2.34,0,0,1-1.55-4.1,2.5,2.5,0,0,1,.42-.06,2.35,2.35,0,0,1,2.15-2,2.87,2.87,0,0,1,.35,0,3,3,0,0,1,3-2.65h.55a3.1,3.1,0,0,1,2.19.88,2.77,2.77,0,0,1,.71,2,2.56,2.56,0,0,1-1.44,2.23l-.29.13.11.29a2.53,2.53,0,0,1,2,2.55A2.58,2.58,0,0,1,17,19Z"/></svg>
+        </div>
+        <h3>Cloud & DevOps Solutions</h3>
+        <p>Optimize your infrastructure with our cloud and DevOps expertise. We automate workflows, enhance security, and ensure your applications run efficiently at scale.</p>
+      </div>
+      
+      <!-- Service 3: UI/UX Design -->
+      <div class="service-card">
+        <div class="service-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24"><path d="M20.89,7.57l-3.46-3.46a1,1,0,0,0-1.41,0L4.29,15.83a1,1,0,0,0-.29.71V20a1,1,0,0,0,1,1H9.41a1,1,0,0,0,.71-.29l11.71-11.72a1,1,0,0,0,0-1.41ZM8.71,19H6V16.29l9.37-9.37L18.09,9.71ZM19.5,8.29,17.71,6.5l1.06-1.06,1.79,1.79Z"/></svg>
+        </div>
+        <h3>UI/UX Design</h3>
+        <p>We create intuitive, engaging, and beautiful user interfaces. Our design process is human-centric, focusing on creating seamless experiences that delight your users.</p>
+      </div>
+
+      <!-- Service 4: Mobile App Development -->
+      <div class="service-card">
+        <div class="service-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24"><path d="M17,1H7A3,3,0,0,0,4,4V20a3,3,0,0,0,3,3H17a3,3,0,0,0,3-3V4A3,3,0,0,0,17,1Zm1,19a1,1,0,0,1-1,1H7a1,1,0,0,1-1-1V4A1,1,0,0,1,7,3H17a1,1,0,0,1,1,1ZM12,18a2,2,0,1,0,2,2A2,2,0,0,0,12,18Z"/></svg>
+        </div>
+        <h3>Mobile App Development</h3>
+        <p>Reach your audience on any device with our native and cross-platform mobile app development services for both iOS and Android.</p>
+      </div>
+
+      <!-- Service 5: Dedicated Development Teams -->
+      <div class="service-card">
+        <div class="service-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24"><path d="M14.5,12A2.5,2.5,0,1,0,12,9.5,2.5,2.5,0,0,0,14.5,12Zm0-4A1.5,1.5,0,1,1,13,9.5,1.5,1.5,0,0,1,14.5,8Zm-5,0A2.5,2.5,0,1,0,12,5.5,2.5,2.5,0,0,0,9.5,8Zm0-4A1.5,1.5,0,1,1,8,5.5,1.5,1.5,0,0,1,9.5,4ZM19.5,8A2.5,2.5,0,1,0,17,5.5,2.5,2.5,0,0,0,19.5,8Zm0-4A1.5,1.5,0,1,1,18,5.5,1.5,1.5,0,0,1,19.5,4ZM4.5,12A2.5,2.5,0,1,0,2,9.5,2.5,2.5,0,0,0,4.5,12Zm0-4A1.5,1.5,0,1,1,3,9.5,1.5,1.5,0,0,1,4.5,8Zm5,8A2.5,2.5,0,1,0,12,13.5,2.5,2.5,0,0,0,9.5,16Zm0,5a1.5,1.5,0,1,1,1.5-1.5A1.5,1.5,0,0,1,9.5,21Zm5,0a2.5,2.5,0,1,0,2.5-2.5A2.5,2.5,0,0,0,14.5,21Zm0-5a1.5,1.5,0,1,1-1.5,1.5A1.5,1.5,0,0,1,14.5,16Z"/></svg>
+        </div>
+        <h3>Dedicated Development Teams</h3>
+        <p>Scale your delivery capacity with a dedicated team that integrates seamlessly with your existing workflow. The right talent, right when you need it.</p>
+      </div>
+
+      <!-- Service 6: AI & Machine Learning -->
+      <div class="service-card">
+        <div class="service-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24"><path d="M12,2A10,10,0,0,0,2,12a9.89,9.89,0,0,0,6.2,9.2,1,1,0,0,0,.8-.4V18.1a1,1,0,0,0-1-1H7a1,1,0,0,1-1-1v-2a1,1,0,0,1,1-1H8a1,1,0,0,0,1-1V9.5a1,1,0,0,1,1-1h4a1,1,0,0,1,1,1V12a1,1,0,0,0,1,1h1a1,1,0,0,1,1,1v2a1,1,0,0,1-1,1h-1a1,1,0,0,0-1,1v2.7a1,1,0,0,0,.8.4A9.89,9.89,0,0,0,22,12,10,10,0,0,0,12,2ZM8,14H7v2H8Zm8,0h-1v2h1ZM14,9.5V12H10V9.5Z"/></svg>
+        </div>
+        <h3>AI & Machine Learning</h3>
+        <p>Leverage the power of artificial intelligence. We build intelligent systems that automate processes, provide predictive insights, and create new possibilities.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3D Background Script -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"></script>
+  <script>
+    // --- Scene, Camera, and Renderer Setup ---
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(
+      75,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      1000
+    );
+    const renderer = new THREE.WebGLRenderer({
+      canvas: document.getElementById('bgCanvas'),
+      alpha: true,
+      antialias: true
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+
+    // --- Mouse tracking for interaction ---
+    let mouseX = 0;
+    let mouseY = 0;
+    document.addEventListener('mousemove', (event) => {
+        mouseX = (event.clientX - window.innerWidth / 2) / (window.innerWidth / 2);
+        mouseY = (event.clientY - window.innerHeight / 2) / (window.innerHeight / 2);
+    });
+
+    // --- Particles ---
+    const particlesGeometry = new THREE.BufferGeometry();
+    const particlesCount = 5000;
+    const posArray = new Float32Array(particlesCount * 3);
+
+    for(let i = 0; i < particlesCount * 3; i++) {
+        // Spread particles in a wider and deeper area
+        posArray[i] = (Math.random() - 0.5) * 20;
+    }
+
+    particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+
+    const particlesMaterial = new THREE.PointsMaterial({
+        size: 0.015,
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.7
+    });
+
+    const particles = new THREE.Points(particlesGeometry, particlesMaterial);
+    scene.add(particles);
+
+
+    // --- Objects in the Scene ---
+    const objectGroup = new THREE.Group();
+    scene.add(objectGroup);
+
+    // Glowing central sphere
+    const sphereGeometry = new THREE.SphereGeometry(0.6, 32, 32);
+    const sphereMaterial = new THREE.MeshStandardMaterial({
+      color: 0xc77dff,
+      emissive: 0xc77dff,
+      emissiveIntensity: 1.5,
+      metalness: 0.6,
+      roughness: 0.2
+    });
+    const sphere = new THREE.Mesh(sphereGeometry, sphereMaterial);
+    objectGroup.add(sphere);
+
+    // Surrounding rings
+    const rings = [];
+    const ringConfigs = [
+      { radius: 1.2, tube: 0.15, x: 0.5, y: 0.3 },
+      { radius: 1.6, tube: 0.2, x: 0.8, y: 0.6 },
+      { radius: 2.0, tube: 0.25, x: 1.0, y: 0.9 }
+    ];
+
+    ringConfigs.forEach((config) => {
+      const torusGeometry = new THREE.TorusGeometry(config.radius, config.tube, 16, 100);
+      const torusMaterial = new THREE.MeshStandardMaterial({
+        color: 0x7f5af0,
+        metalness: 0.9,
+        roughness: 0.15,
+        emissive: 0x000000
+      });
+      const torus = new THREE.Mesh(torusGeometry, torusMaterial);
+      torus.rotation.x = config.x;
+      torus.rotation.y = config.y;
+      objectGroup.add(torus);
+      rings.push(torus);
+    });
+    
+    // Position the entire group down to avoid header
+    objectGroup.position.y = -0.2;
+
+    // --- Lighting ---
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    scene.add(ambientLight);
+
+    const pointLight = new THREE.PointLight(0xffffff, 1.5);
+    pointLight.position.set(5, 5, 5);
+    scene.add(pointLight);
+
+    camera.position.z = 4.5;
+    
+    // --- Scroll interaction ---
+    let lastScrollY = window.scrollY;
+    window.addEventListener('scroll', () => {
+        const scrollY = window.scrollY;
+        // Add a small rotation based on scroll direction
+        objectGroup.rotation.z += (scrollY - lastScrollY) * 0.0002;
+        lastScrollY = scrollY;
+    });
+
+    // --- Animation Loop ---
+    function animate() {
+      requestAnimationFrame(animate);
+      
+      // Animate particles
+      particles.rotation.y += 0.0002;
+
+      // Add mouse interaction for a parallax effect
+      const targetRotationY = mouseX * 0.3;
+      const targetRotationX = mouseY * 0.3;
+      objectGroup.rotation.y += (targetRotationY - objectGroup.rotation.y) * 0.05;
+      objectGroup.rotation.x += (targetRotationX - objectGroup.rotation.x) * 0.05;
+      
+      // Idle animations
+      sphere.rotation.y += 0.01;
+      rings.forEach((ring, i) => {
+        ring.rotation.x += 0.005 + i * 0.002;
+        ring.rotation.y += 0.005 + i * 0.002;
+      });
+      renderer.render(scene, camera);
+    }
+
+    animate();
+
+    // --- Window Resize Handler ---
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+    
+    // --- Page Transition & Scroll Animation Logic ---
+    document.addEventListener('DOMContentLoaded', () => {
+
+        // --- Shutter Page Transition ---
+        const overlay = document.getElementById('shutter-transition-overlay');
+        const numPanes = 6;
+        const paneDuration = 600;
+        const paneStagger = 80;
+
+        // Create shutter panes
+        for (let i = 0; i < numPanes; i++) {
+            const pane = document.createElement('div');
+            pane.classList.add('shutter-pane');
+            overlay.appendChild(pane);
+        }
+        const panes = Array.from(document.getElementsByClassName('shutter-pane'));
+
+        function playTransitionIn() {
+            overlay.classList.add('is-opening');
+            panes.forEach((pane, i) => {
+                pane.style.transitionDelay = `${i * paneStagger}ms`;
+            });
+            // Allow interaction after the transition is complete
+            setTimeout(() => {
+                overlay.style.pointerEvents = 'none';
+            }, paneDuration + (numPanes * paneStagger));
+        }
+
+        playTransitionIn();
+
+        // Page Exit Animation
+        document.querySelectorAll('a').forEach(link => {
+            link.addEventListener('click', e => {
+                const url = link.getAttribute('href');
+                if (url && url !== '#' && !url.startsWith('#')) {
+                    e.preventDefault();
+                    overlay.style.pointerEvents = 'auto'; // Block interaction
+                    // Reset classes and trigger closing animation
+                    overlay.classList.remove('is-opening');
+                    overlay.classList.add('is-closing');
+                    
+                    panes.forEach((pane, i) => {
+                        pane.style.transitionDelay = `${i * paneStagger}ms`;
+                    });
+
+                    setTimeout(() => {
+                        window.location.href = new URL(url, window.location.href).href;
+                    }, paneDuration + (numPanes * paneStagger));
+                }
+            });
+        });
+
+
+        // --- Animate Service Cards on Scroll ---
+        const sectionsToAnimate = document.querySelectorAll('.service-card');
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                } else {
+                    entry.target.classList.remove('is-visible');
+                }
+            });
+        }, { threshold: 0.1 });
+
+        sectionsToAnimate.forEach(section => observer.observe(section));
+    });
+  </script>
+</body>
+</html>
+
